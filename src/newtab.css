@@ -895,6 +895,287 @@ body.no-video .art {
   opacity: 1;
 }
 
+/* ----------------------------------------------------------- cast (avatar) */
+
+.cast {
+  position: fixed;
+  top: calc(clamp(18px, 3vw, 40px) + 44px + 50px);
+  right: clamp(18px, 3.4vw, 48px);
+  z-index: 5;
+  width: 240px;
+  max-height: calc(100vh - clamp(18px, 3vw, 40px) - 44px - 50px - 190px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 36px;
+  padding: 2px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+}
+
+.cast::-webkit-scrollbar {
+  display: none;
+}
+
+.cast[hidden] {
+  display: none;
+}
+
+.cast-avatar {
+  position: relative;
+  flex: 0 0 auto;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.cast-photo {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: var(--glass);
+  backdrop-filter: blur(18px) saturate(1.2);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  overflow: hidden;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cast-photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+}
+
+.cast-initial {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--ink);
+  opacity: 0.8;
+}
+
+.cast-photo.has-image .cast-initial {
+  display: none;
+}
+
+.cast-name {
+  position: absolute;
+  right: calc(100% + 14px);
+  top: 50%;
+  max-width: 168px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--glass-strong);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  font-size: 0.76rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ink);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(6px, -50%);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.cast-avatar:hover,
+.cast-avatar:focus-visible {
+  transform: scale(1.05);
+  outline: none;
+}
+
+.cast-avatar:hover .cast-photo,
+.cast-avatar:focus-visible .cast-photo {
+  border-color: rgba(255, 255, 255, 0.62);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);
+}
+
+.cast-avatar:hover .cast-name,
+.cast-avatar:focus-visible .cast-name {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+
+.cast-avatar:focus-visible .cast-photo {
+  outline: 2px solid var(--accent-soft);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------ kartu ID */
+
+.character-dialog {
+  padding: 0;
+}
+
+.id-card {
+  position: relative;
+  width: min(660px, 94vw);
+  height: 380px;
+  display: flex;
+  gap: 24px;
+  padding: 24px;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: rgba(15, 16, 21, 0.94);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  animation: sheet-in 0.28s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.character-dialog [hidden] {
+  display: none !important;
+}
+
+.id-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 2;
+}
+
+.id-photo {
+  flex: 0 0 210px;
+  align-self: center;
+  width: 210px;
+  height: 283px;
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+}
+
+.id-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+}
+
+.id-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 6px 2px 2px;
+}
+
+.id-head {
+  padding-right: 40px;
+}
+
+.id-name {
+  margin: 0;
+  font-size: 1.32rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+
+.id-native {
+  margin: 4px 0 0;
+  font-size: 0.88rem;
+  color: var(--accent-soft);
+}
+
+.id-anime {
+  margin: 6px 0 0;
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.id-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 14px;
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.id-facts dt {
+  margin: 0;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+.id-facts dd {
+  margin: 0;
+  min-width: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.id-fact-extra {
+  color: var(--muted);
+}
+
+.id-desc {
+  margin: 2px 0 0;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  font-size: 0.77rem;
+  line-height: 1.5;
+  color: var(--muted);
+  padding-right: 4px;
+}
+
+.id-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.id-link {
+  font-size: 0.74rem;
+  color: var(--accent-soft);
+  text-decoration: none;
+}
+
+.id-link:hover {
+  text-decoration: underline;
+}
+
+.id-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.id-count {
+  font-size: 0.72rem;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+  min-width: 34px;
+  text-align: center;
+}
+
 /* ------------------------------------------------------------- responsive */
 
 @media (max-width: 720px) {
@@ -920,6 +1201,56 @@ body.no-video .art {
 
   .clock {
     font-size: 2rem;
+  }
+
+  .cast {
+    top: calc(18px + 44px + 26px);
+    right: 14px;
+    width: 190px;
+    gap: 24px;
+    max-height: calc(100vh - 18px - 44px - 26px - 160px);
+  }
+
+  .cast-avatar {
+    width: 40px;
+    height: 40px;
+  }
+
+  .cast-name {
+    max-width: 128px;
+    font-size: 0.7rem;
+    padding: 5px 10px;
+  }
+
+  .cast-initial {
+    font-size: 0.85rem;
+  }
+
+  .id-card {
+    width: min(420px, 92vw);
+    height: auto;
+    max-height: 86vh;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px;
+    overflow-y: auto;
+  }
+
+  .id-photo {
+    flex: 0 0 auto;
+    align-self: stretch;
+    width: 100%;
+    height: 200px;
+    min-height: 160px;
+  }
+
+  .id-body {
+    overflow: visible;
+  }
+
+  .id-desc {
+    overflow: visible;
+    flex: 0 0 auto;
   }
 }
 

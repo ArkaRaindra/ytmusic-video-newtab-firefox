@@ -238,9 +238,39 @@ function mapThemes(animeList) {
   return [...groups.values()];
 }
 
+/** Skor gabungan judul + artis; makin tinggi makin dekat. */
+function combinedScore(hit) {
+  return hit.score * 0.65 + hit.artistScore * 0.35;
+}
+
+function pickMatches(hits, limit) {
+  const seen = new Set();
+  const matches = [];
+  for (const hit of hits) {
+    if (seen.has(hit.videoUrl)) continue;
+    seen.add(hit.videoUrl);
+    matches.push({
+      videoUrl: hit.videoUrl,
+      themeName: hit.themeName,
+      themeType: hit.themeType,
+      anime: prettyAnime(hit.anime),
+      year: hit.year,
+      artist: hit.artistName,
+      source: 'themes.moe',
+    });
+    if (matches.length >= limit) break;
+  }
+  return matches;
+}
+
 /**
  * Cari maksimal `limit` kemungkinan video untuk sebuah track.
- * Semua kandidat sudah melewati ambang kemiripan judul.
+ *
+ * Tema yang judulnya melewati ambang kemiripan diprioritaskan. Kalau tidak ada
+ * satu pun yang lolos (mis. judul lagu memakai terjemahan resmi yang berbeda
+ * dari judul tema di themes.moe), pencocokan langsung jatuh ke kecocokan
+ * terdekat: tema dengan skor gabungan judul + artis tertinggi dari artis
+ * terdekat, sehingga lagu tetap mendapat tema alih-alih kosong.
  */
 export async function resolveMatches(track, artistIndex, { limit = 3 } = {}) {
   const title = String(track?.title ?? '');
@@ -263,7 +293,6 @@ export async function resolveMatches(track, artistIndex, { limit = 3 } = {}) {
         const videoUrl = theme?.mirror?.mirrorURL;
         if (!videoUrl) continue;
         const score = textSimilarity(title, theme.themeName);
-        if (score < threshold) continue;
         hits.push({
           score,
           priority: theme.mirror.priority || 0,
@@ -279,37 +308,30 @@ export async function resolveMatches(track, artistIndex, { limit = 3 } = {}) {
     }
   }
 
+  if (!hits.length) return [];
+
   // Prioritaskan artis yang benar-benar mirip. Kandidat "lemah" (mis. nama
   // Jepang yang hanya cocok lewat awalan Latin) tetap dipakai, tetapi tidak
   // boleh mengalahkan artis yang jelas cocok hanya karena judulnya persis sama.
+  // Di dalam tier yang sama, urutkan menurut skor gabungan judul + artis.
   const STRONG_ARTIST = 0.9;
-  hits.sort((a, b) => {
+  const orderHits = (a, b) => {
     const strongA = a.artistScore >= STRONG_ARTIST;
     const strongB = b.artistScore >= STRONG_ARTIST;
     if (strongA !== strongB) return strongA ? -1 : 1;
-    return (
-      b.score * 0.65 + b.artistScore * 0.35 -
-        (a.score * 0.65 + a.artistScore * 0.35) ||
-      b.priority - a.priority
-    );
-  });
-  const seen = new Set();
-  const matches = [];
-  for (const hit of hits) {
-    if (seen.has(hit.videoUrl)) continue;
-    seen.add(hit.videoUrl);
-    matches.push({
-      videoUrl: hit.videoUrl,
-      themeName: hit.themeName,
-      themeType: hit.themeType,
-      anime: prettyAnime(hit.anime),
-      year: hit.year,
-      artist: hit.artistName,
-      source: 'themes.moe',
-    });
-    if (matches.length >= limit) break;
+    return combinedScore(b) - combinedScore(a) || b.priority - a.priority;
+  };
+
+  const strong = hits.filter((hit) => hit.score >= threshold);
+  if (strong.length) {
+    strong.sort(orderHits);
+    return pickMatches(strong, limit);
   }
-  return matches;
+
+  // Kecocokan terdekat: tidak ada judul yang lolos ambang, jadi tetap pakai
+  // kandidat terdekat dari artis terdekat (tanpa ambang keras).
+  hits.sort(orderHits);
+  return pickMatches(hits, limit);
 }
 
 /** Pencarian manual: judul anime, atau nama artis (lalu daftar temanya). */

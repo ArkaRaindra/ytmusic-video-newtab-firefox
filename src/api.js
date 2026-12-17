@@ -41,6 +41,10 @@ function createExtensionApi() {
     async unpin(track) {
       await send({ type: 'UNPIN', track });
     },
+    async getCharacters(match) {
+      const response = await send({ type: 'CHARACTERS', match });
+      return Array.isArray(response.characters) ? response.characters : [];
+    },
     async clearCache() {
       await send({ type: 'CLEAR_CACHE' });
     },

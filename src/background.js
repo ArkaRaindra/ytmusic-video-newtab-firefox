@@ -5,8 +5,10 @@
  * (dengan cache), dan membuka halaman pemutar dari ikon toolbar.
  */
 import { ext, REQUIRED_ORIGINS } from './ext.js';
+import { getCharacters } from './characters.js';
 import {
   fetchArtistIndex,
+  normalizeText,
   resolveMatches,
   searchLibrary,
   trackKey,
@@ -15,8 +17,10 @@ import {
 const YTM_URL_PATTERN = 'https://music.youtube.com/*';
 const SESSION_STATE = 'ytmState';
 const CACHE_KEY = 'themeCache';
+const CACHE_VERSION = 2;
 const PINS_KEY = 'pins';
 const INDEX_KEY = 'artistIndex';
+const CHARACTER_CACHE_KEY = 'characterCache';
 const PAGE_FILE = 'newtab.html';
 const PAGE_URL = ext.runtime.getURL(PAGE_FILE);
 
@@ -24,9 +28,13 @@ const DAY = 24 * 60 * 60 * 1000;
 const CACHE_TTL = 45 * DAY;
 const EMPTY_TTL = 3 * DAY;
 const INDEX_TTL = 7 * DAY;
+const CHARACTER_TTL = 30 * DAY;
+const CHARACTER_EMPTY_TTL = 3 * DAY;
+const CHARACTER_CACHE_MAX = 100;
 
 let currentState = null;
 let indexPromise = null;
+const characterInflight = new Map();
 
 /* ------------------------------------------------------------------ state */
 
@@ -182,7 +190,7 @@ async function resolveTrack(track) {
 
   const cache = cacheStore[CACHE_KEY] || {};
   const entry = cache[key];
-  if (entry) {
+  if (entry && entry.v === CACHE_VERSION) {
     const ttl = entry.matches?.length ? CACHE_TTL : EMPTY_TTL;
     if (Date.now() - entry.at < ttl) {
       return { matches: entry.matches, pinned: false, cached: true };
@@ -192,7 +200,7 @@ async function resolveTrack(track) {
   const artistIndex = await getArtistIndex();
   const matches = await resolveMatches(track, artistIndex);
 
-  cache[key] = { at: Date.now(), matches };
+  cache[key] = { v: CACHE_VERSION, at: Date.now(), matches };
   trimCache(cache);
   await ext.storage.local.set({ [CACHE_KEY]: cache });
   return { matches, pinned: false };
@@ -232,6 +240,45 @@ async function manualSearch(query) {
   const artistIndex = await getArtistIndex().catch(() => []);
   const groups = await searchLibrary(query, artistIndex);
   return groups;
+}
+
+/* --------------------------------------------------------------- characters */
+
+function characterCacheKey(match) {
+  return `${normalizeText(match?.anime)}|${Number(match?.year) || 0}`;
+}
+
+async function resolveCharacters(match) {
+  const anime = String(match?.anime || '').trim();
+  if (!anime) return { characters: [] };
+
+  const key = characterCacheKey(match);
+  const stored = (await ext.storage.local.get(CHARACTER_CACHE_KEY))[CHARACTER_CACHE_KEY] || {};
+  const entry = stored[key];
+  if (entry) {
+    const ttl = entry.characters?.length ? CHARACTER_TTL : CHARACTER_EMPTY_TTL;
+    if (Date.now() - (entry.at || 0) < ttl) {
+      return { characters: entry.characters || [] };
+    }
+  }
+
+  // Satu permintaan per anime+tahun; permintaan yang sama menunggu hasil yang sama.
+  const running = characterInflight.get(key);
+  if (running) return running;
+
+  const task = getCharacters(match)
+    .then(async (characters) => {
+      const latest = (await ext.storage.local.get(CHARACTER_CACHE_KEY))[CHARACTER_CACHE_KEY] || {};
+      latest[key] = { at: Date.now(), characters };
+      trimCache(latest, CHARACTER_CACHE_MAX);
+      await ext.storage.local.set({ [CHARACTER_CACHE_KEY]: latest });
+      return { characters };
+    })
+    .finally(() => {
+      characterInflight.delete(key);
+    });
+  characterInflight.set(key, task);
+  return task;
 }
 
 /* ---------------------------------------------------------------- listeners */
@@ -280,8 +327,12 @@ ext.runtime.onMessage.addListener((message, sender, sendResponse) => {
           sendResponse(await unpinMatch(message.track));
           break;
         }
+        case 'CHARACTERS': {
+          sendResponse(await resolveCharacters(message.match));
+          break;
+        }
         case 'CLEAR_CACHE': {
-          await ext.storage.local.remove([CACHE_KEY]);
+          await ext.storage.local.remove([CACHE_KEY, CHARACTER_CACHE_KEY]);
           sendResponse({ ok: true });
           break;
         }

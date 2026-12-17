@@ -46,6 +46,20 @@ const els = {
   blurLabel: $('blurLabel'),
   btnResetOverride: $('btnResetOverride'),
   btnClearCache: $('btnClearCache'),
+  cast: $('cast'),
+  characterDialog: $('characterDialog'),
+  characterPhoto: $('characterPhoto'),
+  characterName: $('characterName'),
+  characterNative: $('characterNative'),
+  characterAnime: $('characterAnime'),
+  characterFacts: $('characterFacts'),
+  characterDesc: $('characterDesc'),
+  characterLink: $('characterLink'),
+  characterNav: $('characterNav'),
+  characterCount: $('characterCount'),
+  btnCharacterClose: $('btnCharacterClose'),
+  btnCharacterPrev: $('btnCharacterPrev'),
+  btnCharacterNext: $('btnCharacterNext'),
 };
 
 const api = await createApi();
@@ -67,6 +81,10 @@ let toastTimer = null;
 let searchTimer = null;
 let searchToken = 0;
 let saveTimer = null;
+let characters = [];
+let characterKey = '';
+let characterToken = 0;
+let cardIndex = -1;
 
 /* ------------------------------------------------------------------ format */
 
@@ -301,6 +319,7 @@ function renderNoMatch(message) {
 async function applyMatch(theme) {
   match = theme;
   renderMatchBadge(theme);
+  syncCharacters();
   if (!settings.video || !theme?.videoUrl) {
     showArtwork();
     return;
@@ -324,6 +343,7 @@ async function resolveFor(currentTrack) {
   matches = [];
   matchIndex = 0;
   els.badges.replaceChildren();
+  clearCharacters();
 
   try {
     const result = await api.resolve(currentTrack);
@@ -380,6 +400,7 @@ function setIdle(withTab = true) {
   matches = [];
   generation += 1;
   showArtwork();
+  clearCharacters();
   els.badges.replaceChildren();
   els.progress.hidden = true;
   els.cover.hidden = true;
@@ -552,6 +573,194 @@ async function selectTheme(theme) {
   }
 }
 
+/* ------------------------------------------------------- karakter utama */
+
+function characterKeyFor(theme) {
+  return `${normalizeText(theme?.anime)}|${theme?.year || ''}`;
+}
+
+function clearCharacters() {
+  characterToken += 1;
+  characterKey = '';
+  characters = [];
+  closeCharacterCard();
+  els.cast.replaceChildren();
+  els.cast.hidden = true;
+  document.body.classList.remove('has-cast');
+}
+
+function syncCharacters() {
+  const theme = match;
+  if (!theme?.anime) {
+    clearCharacters();
+    return;
+  }
+
+  const key = characterKeyFor(theme);
+  if (key === characterKey) return;
+
+  characterKey = key;
+  characterToken += 1;
+  characters = [];
+  closeCharacterCard();
+  renderCast();
+
+  const token = characterToken;
+  const gen = generation;
+  api
+    .getCharacters({ anime: theme.anime, year: theme.year })
+    .then((list) => {
+      if (token !== characterToken || gen !== generation) return;
+      characters = Array.isArray(list) ? list.slice(0, 6) : [];
+      renderCast();
+    })
+    .catch(() => {
+      if (token !== characterToken || gen !== generation) return;
+      characters = [];
+      characterKey = '';
+      renderCast();
+    });
+}
+
+function avatarNode(character, index) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'cast-avatar';
+  button.setAttribute('aria-label', character.name || 'Karakter');
+
+  const frame = document.createElement('span');
+  frame.className = 'cast-photo';
+
+  const initial = document.createElement('span');
+  initial.className = 'cast-initial';
+  initial.setAttribute('aria-hidden', 'true');
+  initial.textContent = (character.name || '?').trim().charAt(0).toUpperCase() || '?';
+  frame.append(initial);
+
+  if (character.image) {
+    const img = document.createElement('img');
+    img.alt = '';
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.referrerPolicy = 'no-referrer';
+    img.addEventListener('load', () => frame.classList.add('has-image'));
+    img.addEventListener('error', () => img.remove());
+    img.src = character.image;
+    frame.append(img);
+  }
+
+  const label = document.createElement('span');
+  label.className = 'cast-name';
+  label.textContent = character.name || '';
+
+  button.append(frame, label);
+  button.addEventListener('click', () => openCharacterCard(index));
+  return button;
+}
+
+function renderCast() {
+  const list = characters.slice(0, 6);
+  if (!list.length) {
+    els.cast.replaceChildren();
+    els.cast.hidden = true;
+    document.body.classList.remove('has-cast');
+    if (els.characterDialog.open) closeCharacterCard();
+    return;
+  }
+
+  const fragment = document.createDocumentFragment();
+  list.forEach((character, index) => fragment.append(avatarNode(character, index)));
+  els.cast.replaceChildren(fragment);
+  els.cast.hidden = false;
+  document.body.classList.add('has-cast');
+
+  if (els.characterDialog.open) {
+    if (cardIndex < 0 || cardIndex >= list.length) closeCharacterCard();
+    else renderCharacterCard();
+  }
+}
+
+function openCharacterCard(index) {
+  if (!characters.length) return;
+  const safe = Number.isInteger(index) && index >= 0 && index < characters.length ? index : 0;
+  cardIndex = safe;
+  renderCharacterCard();
+  if (!els.characterDialog.open) els.characterDialog.showModal();
+}
+
+function closeCharacterCard() {
+  cardIndex = -1;
+  if (els.characterDialog.open) els.characterDialog.close();
+}
+
+function stepCharacter(delta) {
+  if (characters.length < 2) return;
+  cardIndex = (cardIndex + delta + characters.length) % characters.length;
+  renderCharacterCard();
+}
+
+function renderCharacterCard() {
+  const character = characters[cardIndex];
+  if (!character) return;
+
+  els.characterName.textContent = character.name || '';
+
+  els.characterNative.textContent = character.nativeName || '';
+  els.characterNative.hidden = !character.nativeName;
+
+  const animeLine = [match?.anime, match?.year].filter(Boolean).join(' · ');
+  els.characterAnime.textContent = animeLine;
+  els.characterAnime.hidden = !animeLine;
+
+  const photo = els.characterPhoto;
+  if (character.image) {
+    photo.src = character.image;
+    photo.alt = character.name ? `Foto ${character.name}` : '';
+    photo.hidden = false;
+  } else {
+    photo.removeAttribute('src');
+    photo.alt = '';
+    photo.hidden = true;
+  }
+
+  const facts = document.createDocumentFragment();
+  const addFact = (label, value, extra) => {
+    if (!value) return;
+    const dt = document.createElement('dt');
+    dt.textContent = label;
+    const dd = document.createElement('dd');
+    dd.textContent = value;
+    if (extra) {
+      const small = document.createElement('span');
+      small.className = 'id-fact-extra';
+      small.textContent = extra;
+      dd.append(' ', small);
+    }
+    facts.append(dt, dd);
+  };
+  addFact('Jenis kelamin', character.gender);
+  addFact('Umur', character.age);
+  addFact('Ulang tahun', character.birthday);
+  addFact('Golongan darah', character.bloodType);
+  addFact('Tinggi badan', character.height);
+  addFact('Pengisi suara', character.voiceActor, character.voiceActorNative);
+  els.characterFacts.replaceChildren(facts);
+  els.characterFacts.hidden = !els.characterFacts.childElementCount;
+
+  els.characterDesc.textContent = character.description || '';
+  els.characterDesc.hidden = !character.description;
+
+  const linkable =
+    typeof character.siteUrl === 'string' && /^https:\/\/anilist\.co\//.test(character.siteUrl);
+  if (linkable) els.characterLink.href = character.siteUrl;
+  else els.characterLink.removeAttribute('href');
+  els.characterLink.hidden = !linkable;
+
+  const many = characters.length > 1;
+  els.characterNav.hidden = !many;
+  els.characterCount.textContent = `${cardIndex + 1} / ${characters.length}`;
+}
+
 /* ------------------------------------------------------------------- boot */
 
 function applySettings() {
@@ -647,6 +856,25 @@ function bindEvents() {
     dialog.addEventListener('click', (event) => {
       if (event.target === dialog) dialog.close();
     });
+  });
+
+  els.btnCharacterClose.addEventListener('click', closeCharacterCard);
+  els.btnCharacterPrev.addEventListener('click', () => stepCharacter(-1));
+  els.btnCharacterNext.addEventListener('click', () => stepCharacter(1));
+  els.characterDialog.addEventListener('click', (event) => {
+    if (event.target === els.characterDialog) closeCharacterCard();
+  });
+  els.characterDialog.addEventListener('close', () => {
+    cardIndex = -1;
+  });
+  els.characterDialog.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      stepCharacter(-1);
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      stepCharacter(1);
+    }
   });
 
   els.searchForm.addEventListener('submit', (event) => event.preventDefault());

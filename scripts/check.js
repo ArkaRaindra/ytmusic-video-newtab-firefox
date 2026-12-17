@@ -61,6 +61,7 @@ const sources = [
   'src/content.js',
   'src/ext.js',
   'src/matcher.js',
+  'src/characters.js',
   'src/api.js',
   'src/settings.js',
   'src/preview.js',

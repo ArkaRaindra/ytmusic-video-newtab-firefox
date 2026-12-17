@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "YTMusic Video New Tab",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Tab video yang memutar klip opening/ending anime sesuai lagu yang sedang diputar di YouTube Music. Versi Firefox.",
   "browser_specific_settings": {
     "gecko": {
@@ -18,7 +18,8 @@
   "permissions": ["storage", "scripting", "tabs"],
   "host_permissions": [
     "https://music.youtube.com/*",
-    "https://themes.moe/*"
+    "https://themes.moe/*",
+    "https://graphql.anilist.co/*"
   ],
   "background": {
     "scripts": ["src/background.js"],

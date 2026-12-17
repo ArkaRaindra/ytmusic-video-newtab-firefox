@@ -52,6 +52,8 @@
         </div>
       </header>
 
+      <nav class="cast" id="cast" aria-label="Karakter utama anime" hidden></nav>
+
       <div class="middle">
         <div class="idle-card" id="idleCard" hidden>
           <div class="idle-icon" aria-hidden="true">
@@ -175,6 +177,42 @@
           <button class="ghost-btn danger" id="btnClearCache" type="button">Hapus cache pencarian</button>
         </footer>
       </form>
+    </dialog>
+
+    <dialog id="characterDialog" class="sheet-dialog character-dialog" aria-label="Kartu karakter">
+      <article class="id-card">
+        <button class="icon-btn small id-close" id="btnCharacterClose" type="button" aria-label="Tutup kartu" title="Tutup (Esc)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+        </button>
+
+        <div class="id-photo">
+          <img id="characterPhoto" alt="" />
+        </div>
+
+        <div class="id-body">
+          <header class="id-head">
+            <h2 class="id-name" id="characterName"></h2>
+            <p class="id-native" id="characterNative" lang="ja" hidden></p>
+            <p class="id-anime" id="characterAnime" hidden></p>
+          </header>
+
+          <dl class="id-facts" id="characterFacts" hidden></dl>
+          <p class="id-desc" id="characterDesc" hidden></p>
+
+          <footer class="id-foot">
+            <a class="id-link" id="characterLink" href="#" target="_blank" rel="noreferrer" hidden>Lihat di AniList</a>
+            <div class="id-nav" id="characterNav" hidden>
+              <button class="icon-btn small" id="btnCharacterPrev" type="button" aria-label="Karakter sebelumnya" title="Sebelumnya (←)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6" /></svg>
+              </button>
+              <span class="id-count" id="characterCount"></span>
+              <button class="icon-btn small" id="btnCharacterNext" type="button" aria-label="Karakter berikutnya" title="Berikutnya (→)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6" /></svg>
+              </button>
+            </div>
+          </footer>
+        </div>
+      </article>
     </dialog>
 
     <script type="module" src="src/newtab.js"></script>
